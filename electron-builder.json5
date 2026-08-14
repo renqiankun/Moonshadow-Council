@@ -1,0 +1,17 @@
+{
+  productName: '月影议会',
+  appId: 'com.moonshadow.council',
+  asar: true,
+  directories: { output: 'release/${version}' },
+  files: ['dist/**/*', 'dist-electron/**/*', 'package.json'],
+  win: {
+    target: [{ target: 'nsis', arch: ['x64'] }],
+    artifactName: '${productName}_${version}.${ext}',
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    allowToChangeInstallationDirectory: true,
+    deleteAppDataOnUninstall: false,
+  },
+}

@@ -1,0 +1,88 @@
+<style>
+  .hero { margin-bottom: 24px; }
+  .hero h2 { margin-bottom: 8px; }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 24px; }
+  .tag { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-size:13px; font-weight:650; }
+  .green { background:#e8f7ef; color:#17633a; }
+  .amber { background:#fff5d8; color:#765514; }
+  .blue { background:#eaf2ff; color:#214f91; }
+  .lane { border:1px solid #dfe5ec; border-radius:16px; padding:18px; margin:14px 0; background:#fff; box-shadow:0 6px 22px rgba(34,50,70,.06); }
+  .lane-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:15px; }
+  .lane-head h3 { margin:0; }
+  .flow { display:grid; grid-template-columns:1fr 44px 1.25fr 44px 1fr; align-items:center; gap:6px; }
+  .node { min-height:84px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; border-radius:12px; padding:12px; background:#f6f8fb; border:1px solid #e3e8ef; }
+  .node strong { display:block; margin-bottom:4px; color:#1c2735; }
+  .node small { color:#607083; line-height:1.35; }
+  .arrow { text-align:center; color:#58718f; font-weight:800; font-size:23px; }
+  .note { margin:14px 0 0; padding:11px 13px; border-left:4px solid #8aa2bf; background:#f7f9fc; color:#445366; border-radius:0 8px 8px 0; }
+  .recommend { margin-top:22px; padding:18px; border-radius:16px; background:linear-gradient(135deg,#172a46,#243e64); color:#fff; }
+  .recommend h3 { color:#fff; margin:0 0 9px; }
+  .recommend p { color:#e6eef9; margin:6px 0; }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns:1fr; }
+    .arrow { transform:rotate(90deg); }
+    .lane-head { align-items:flex-start; flex-direction:column; }
+  }
+</style>
+
+<div class="hero">
+  <h2>MCP 能双向通信，但“自动唤醒 AI”不是标准工具调用自带的能力</h2>
+  <p class="subtitle">三条接入路径都能把行动送回牌桌，差别在于 Electron 能否主动开启 AI 的下一轮思考。</p>
+</div>
+
+<div class="legend">
+  <span class="tag green">✓ 可落地</span>
+  <span class="tag amber">△ 有边界 / 实验性</span>
+  <span class="tag blue">推荐的稳定路径</span>
+</div>
+
+<div class="lane">
+  <div class="lane-head">
+    <h3>1. 标准 MCP：Codex 与 Claude Code 都能用</h3>
+    <span class="tag amber">需先人工启动一轮</span>
+  </div>
+  <div class="flow">
+    <div class="node"><strong>Codex / Claude Code</strong><small>MCP Client<br>模型决定调用工具</small></div>
+    <div class="arrow">⇄</div>
+    <div class="node"><strong>Electron MCP Server</strong><small>wait_for_turn · get_my_view<br>speak · vote · use_skill</small></div>
+    <div class="arrow">⇄</div>
+    <div class="node"><strong>游戏裁判引擎</strong><small>私有视角 · 合法性校验<br>结算与胜负判断</small></div>
+  </div>
+  <div class="note">在一次仍然活跃的 Agent 任务里，可以反复等待回合、读取局面并提交行动。任务一旦结束，普通 MCP 通知没有跨产品统一保证能自动开启新的模型回合。</div>
+</div>
+
+<div class="lane">
+  <div class="lane-head">
+    <h3>2. Claude Code Channel：真正事件驱动</h3>
+    <span class="tag amber">Research Preview</span>
+  </div>
+  <div class="flow">
+    <div class="node"><strong>Electron</strong><small>“轮到 4 号发言”<br>本机 HTTP 事件</small></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>本地 Channel Bridge</strong><small>stdio MCP + claude/channel<br>把事件注入会话</small></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>Claude Code</strong><small>被唤醒后思考<br>调用 reply/action 工具回传</small></div>
+  </div>
+  <div class="note">能做到 Electron → Claude → Electron 的自动闭环，但这是 Claude 专属扩展，目前需要开发通道配置，不能当作通用 MCP 能力。</div>
+</div>
+
+<div class="lane">
+  <div class="lane-head">
+    <h3>3. Codex SDK / App Server：稳定地由游戏发起回合</h3>
+    <span class="tag blue">Codex 自动化推荐</span>
+  </div>
+  <div class="flow">
+    <div class="node"><strong>Electron</strong><small>检测到轮到 Codex<br>发送本座位私有视图</small></div>
+    <div class="arrow">→</div>
+    <div class="node"><strong>Codex Bridge</strong><small>SDK run() 或 App Server<br>start / resume thread</small></div>
+    <div class="arrow">⇄</div>
+    <div class="node"><strong>Codex Agent</strong><small>生成行动并经受控接口<br>提交回游戏引擎</small></div>
+  </div>
+  <div class="note">它不是“仅让 Codex 桌面端连 MCP”，而是 Electron 通过官方编程接口明确发起每个回合，因此更适合无人值守整局。</div>
+</div>
+
+<div class="recommend">
+  <h3>MVP 建议</h3>
+  <p>先实现统一、厂商无关的标准 MCP 工具，并提供一句启动提示：加入座位后持续调用 <code>wait_for_turn</code>，直到对局结束。</p>
+  <p>把 Claude Channel 与 Codex SDK/App Server 作为后续“自动唤醒桥”，不让游戏规则引擎依赖某一家桌面 Agent。</p>
+</div>
